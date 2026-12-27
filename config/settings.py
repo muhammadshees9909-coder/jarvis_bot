@@ -89,6 +89,24 @@ DATABASE_URL: str = os.getenv(
 )
 
 # ---------------------------------------------------------------------------
+# Authentication (user accounts / JWT)
+# ---------------------------------------------------------------------------
+# SECRET_KEY signs the JWT session tokens. Set a strong value via the SECRET_KEY
+# environment variable in production (Railway -> Variables). Falling back to a
+# fixed dev key keeps local runs working; it never crashes the server.
+SECRET_KEY: str = os.getenv(
+    "SECRET_KEY", "jarvis-dev-secret-change-me-0123456789abcdef"
+)
+if not os.getenv("SECRET_KEY"):
+    warnings.warn(
+        "SECRET_KEY is not set — using an insecure development key. "
+        "Set SECRET_KEY before deploying to production.",
+        stacklevel=2,
+    )
+JWT_ALGORITHM: str = "HS256"
+JWT_EXPIRE_HOURS: int = _env_int("JWT_EXPIRE_HOURS", 24 * 30)
+
+# ---------------------------------------------------------------------------
 # Optional network / retry tuning (kept for the optional Telegram bridge)
 # ---------------------------------------------------------------------------
 TELEGRAM_PROXY_URL: str = _env_str("TELEGRAM_PROXY_URL", "")

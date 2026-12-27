@@ -46,7 +46,7 @@ chrome.runtime.onStartup.addListener(() => {
 // Network Access rules and blocked it — which surfaced as a false "Connection
 // Error" while the FastAPI server was perfectly healthy. The service worker has
 // the extension's own origin plus host permissions, so requests are made here.
-const DEFAULT_BACKENDS = ["http://127.0.0.1:8000", "http://localhost:8000"];
+const DEFAULT_BACKENDS = ["https://APKI-RAILWAY-URL.up.railway.app", "http://127.0.0.1:8000", "http://localhost:8000"];
 const BACKEND_KEY = "jarvis_backend_url";
 const PROBE_TIMEOUT_MS = 2500;
 const REQUEST_TIMEOUT_MS = 90000;
@@ -68,6 +68,7 @@ function isJarvisPageOrigin(origin) {
     return false;
   }
   if (host === "127.0.0.1" || host === "localhost" || host === "[::1]") return true;
+  if (host === "apki-railway-url.up.railway.app") return true;
   if (/^(10|192\.168)\./.test(host)) return true;
   if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
   return /\.(trycloudflare\.com|ngrok-free\.app|ngrok-free\.dev|ngrok\.app|ngrok\.io|loca\.lt)$/.test(host);
@@ -194,7 +195,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type !== "string") return false;
 
   if (message.type === "OPEN_DASHBOARD") {
-    chrome.tabs.create({ url: message.url || "http://127.0.0.1:8000/" });
+    chrome.tabs.create({ url: message.url || "https://APKI-RAILWAY-URL.up.railway.app/" });
     sendResponse({ ok: true });
     return false;
   }

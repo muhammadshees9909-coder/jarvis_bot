@@ -16,7 +16,7 @@ lines.append('  sessionId: null,')
 lines.append('  messageId: 0')
 lines.append('};')
 lines.append('')
-lines.append('const API_BASE = "http://127.0.0.1:8000";')
+lines.append('const API_BASE = "https://APKI-RAILWAY-URL.up.railway.app";')
 lines.append('const CHAT_URL = API_BASE + "/chat";')
 lines.append('')
 

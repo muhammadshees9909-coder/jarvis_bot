@@ -12,7 +12,7 @@
 // the FastAPI backend was up. It is now resolved at runtime — see
 // `jarvisRequest()` — and requests go through the extension service worker,
 // whose origin is exempt from the page's CORS / Private-Network-Access rules.
-const DEFAULT_BACKEND = 'http://127.0.0.1:8000';
+const DEFAULT_BACKEND = 'https://APKI-RAILWAY-URL.up.railway.app';
 let backendBase = DEFAULT_BACKEND;
 let DASHBOARD_URL = backendBase + '/';
 const BUBBLE_SIZE = 58;
@@ -41,7 +41,7 @@ jarvisRoot.innerHTML = `
 
     <div class="jarvis-messages" id="jarvis-chat-box">
       <div class="jarvis-msg jarvis-msg-bot">
-        Hello Shees! Main aapka JARVIS Trading Assistant hoon. 🎙️ dabayein aur “Hey JARVIS” bolein.
+        Hello! Main aapka JARVIS Trading Assistant hoon. 🎙️ dabayein aur “Hey JARVIS” bolein.
       </div>
     </div>
 

@@ -12,7 +12,7 @@ const STATE = {
   messageId: 0
 };
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "https://APKI-RAILWAY-URL.up.railway.app";
 const CHAT_URL = API_BASE + "/chat";
 
 async function injectCss(cssText) {

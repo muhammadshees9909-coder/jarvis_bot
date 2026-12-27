@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 :: Modes:
-::   run.bat            -> local machine only (http://127.0.0.1:8000)
+::   run.bat            -> production (https://APKI-RAILWAY-URL.up.railway.app)
 ::   run.bat lan        -> reachable from phones on the same Wi-Fi network
 ::   run.bat remote     -> secure public HTTPS tunnel (works from ANY network)
 set "MODE=%~1"

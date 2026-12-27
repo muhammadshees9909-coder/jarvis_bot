@@ -5,9 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JARVIS · EUR/USD Intelligence</title>
 
+<!-- ---------------- Typography (degrades to system fonts offline) ---------------- -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+
 <!-- ---------------- PWA / mobile home-screen metadata ---------------- -->
 <meta name="description" content="JARVIS Forexcast Intelligence - live EUR/USD, DXY and US10Y context with an AI trading assistant.">
-<meta name="theme-color" content="#07070c">
+<meta name="theme-color" content="#090d16">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
@@ -22,28 +27,36 @@
 <meta name="format-detection" content="telephone=no">
 <style>
   :root{
-    --bg:#07070c; --sidebar:rgba(15,16,25,.72); --panel:rgba(20,21,33,.62); --panel-2:rgba(32,33,50,.6);
-    --border:rgba(255,255,255,.09); --glass-hi:rgba(255,255,255,.07);
-    --text:#ececf5; --muted:#8f93a8;
-    --accent:#6c5ce7; --accent-2:#0ea5e9;
-    --user:linear-gradient(135deg,#6c5ce7,#0ea5e9); --bot:rgba(28,30,46,.72);
-    --danger:#e24f60; --up:#22c55e; --down:#e24f60;
-    --sidebar-w:272px;
-    --blur:blur(22px) saturate(165%);
+    --bg:#090d16; --bg-2:#05070a;
+    --sidebar:rgba(9,13,22,.82); --panel:rgba(13,17,28,.65); --panel-2:rgba(22,28,45,.55);
+    --border:rgba(99,102,241,.3); --border-hi:rgba(0,240,255,.6); --glass-hi:rgba(255,255,255,.08);
+    --text:#f1f5f9; --muted:#94a3b8;
+    --accent:#6366f1; --accent-2:#00f0ff;
+    --user:linear-gradient(135deg,#6366f1 0%,#4f46e5 50%,#00f0ff 100%); --bot:rgba(15,23,42,.75);
+    --ink:#020617; --danger:#f43f5e; --up:#10b981; --down:#f43f5e;
+    --glow-cyan:0 0 25px rgba(0,240,255,.4); --glow-indigo:0 0 25px rgba(99,102,241,.4);
+    --sidebar-w:280px;
+    --blur:blur(20px) saturate(180%);
+    --shadow:0 8px 32px 0 rgba(0,0,0,0.8);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%}
+  html,body{height:100%;background:#090d16}
   body{
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:var(--bg);color:var(--text);display:flex;overflow:hidden;position:relative;
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(circle at 0% 0%, rgba(99,102,241,0.15) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, rgba(0,240,255,0.1) 0%, transparent 50%),
+      #090d16;
+    background-attachment:fixed;
+    color:var(--text);display:flex;overflow:hidden;position:relative;
+    -webkit-font-smoothing:antialiased;
   }
-  /* ambient aurora glow baked into the page background */
   body::before{
     content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-    background:
-      radial-gradient(58% 52% at 10% 6%, rgba(108,92,231,.30), transparent 62%),
-      radial-gradient(52% 48% at 90% 94%, rgba(14,165,233,.24), transparent 60%),
-      radial-gradient(40% 42% at 82% 4%, rgba(168,85,247,.16), transparent 62%);
+    background: 
+      radial-gradient(40% 40% at 20% 20%, rgba(99,102,241,0.08), transparent 100%),
+      radial-gradient(50% 50% at 80% 80%, rgba(0,240,255,0.05), transparent 100%);
+    filter: blur(80px);
   }
   body>*{position:relative;z-index:1}
   button{font-family:inherit}
@@ -53,39 +66,49 @@
     width:var(--sidebar-w);flex:0 0 var(--sidebar-w);height:100%;background:var(--sidebar);
     backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
     border-right:1px solid var(--border);display:flex;flex-direction:column;
+    box-shadow: 10px 0 50px rgba(0,0,0,0.5);
+    z-index: 10;
   }
-  .brand{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:12px;padding:24px 20px;border-bottom:1px solid var(--border)}
   .brand .mark{
-    width:34px;height:34px;border-radius:10px;flex:0 0 34px;
+    width:40px;height:40px;border-radius:12px;flex:0 0 40px;
     background:linear-gradient(135deg,var(--accent),var(--accent-2));
-    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;
-    box-shadow:0 0 18px rgba(108,92,231,.6),0 0 0 1px rgba(255,255,255,.14) inset;
+    display:flex;align-items:center;justify-content:center;color:var(--ink);font-weight:900;font-size:20px;
+    box-shadow:0 0 20px rgba(0,240,255,0.5), inset 0 0 10px rgba(255,255,255,0.2);
+    text-shadow: none;
   }
-  .brand h1{font-size:15px;font-weight:700;letter-spacing:.4px}
-  .brand .sub{font-size:11px;color:var(--muted)}
+  .brand h1{
+    font-family:"Orbitron",sans-serif;font-size:18px;font-weight:800;letter-spacing:2px;
+    color:#fff;text-shadow:0 0 10px rgba(0,240,255,0.5);
+    line-height: 1.2;
+  }
+  .brand .sub{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
   #new-chat{
-    margin:12px;padding:11px 14px;border:1px solid var(--border);border-radius:10px;
-    background:linear-gradient(180deg,var(--glass-hi),rgba(255,255,255,.02));color:var(--text);
-    font-size:13px;font-weight:600;
-    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
-    transition:background .18s,border-color .18s,box-shadow .18s;
+    margin:20px;padding:12px 16px;border:1px solid var(--border);border-radius:12px;
+    background:rgba(255,255,255,0.03);color:var(--text);
+    font-size:14px;font-weight:600;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: inset 0 0 20px rgba(255,255,255,0.02);
   }
   #new-chat:hover{
-    border-color:transparent;color:#fff;
-    background:linear-gradient(135deg,var(--accent),var(--accent-2));
-    box-shadow:0 8px 24px rgba(108,92,231,.45);
+    border-color:var(--accent-2);
+    background:rgba(0,240,255,0.1);
+    box-shadow: 0 0 20px rgba(0,240,255,0.2), inset 0 0 10px rgba(0,240,255,0.1);
+    transform:translateY(-2px);
   }
   .side-label{padding:4px 16px 8px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
   #session-list{flex:1;overflow-y:auto;padding:0 8px 8px}
   .session-item{
     display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:9px;
-    cursor:pointer;margin-bottom:3px;border:1px solid transparent;transition:background .15s;
+    cursor:pointer;margin-bottom:3px;border:1px solid transparent;
+    transition:background .18s,border-color .18s,box-shadow .18s;
   }
   .session-item:hover{background:var(--panel-2);border-color:var(--border)}
   .session-item.active{
-    background:linear-gradient(90deg,rgba(108,92,231,.24),rgba(14,165,233,.1));
-    border-color:rgba(108,92,231,.55);
-    box-shadow:0 0 18px rgba(108,92,231,.22);
+    background:linear-gradient(90deg,rgba(99,102,241,.28),rgba(0,240,255,.12));
+    border-color:rgba(0,240,255,.45);
+    box-shadow:0 0 20px rgba(0,240,255,.22),inset 0 0 0 1px rgba(0,240,255,.12);
   }
   .session-meta{flex:1;min-width:0}
   .session-title{
@@ -97,43 +120,57 @@
     font-size:13px;padding:2px 5px;border-radius:6px;opacity:0;transition:opacity .15s,color .15s;
   }
   .session-item:hover .session-del{opacity:1}
-  .session-del:hover{color:var(--danger);background:rgba(226,79,96,.12)}
+  .session-del:hover{color:var(--danger);background:rgba(255,77,109,.14)}
   #session-list .empty{padding:14px 10px;font-size:12px;color:var(--muted);line-height:1.6}
   .side-footer{
     padding:10px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);
     display:flex;align-items:center;gap:7px;
   }
-  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:0 0 7px}
-  .dot.online{background:var(--up)}
-  .dot.offline{background:var(--down)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:0 0 7px;transition:background .2s,box-shadow .2s}
+  .dot.online{background:var(--up);box-shadow:0 0 10px rgba(34,224,161,.8)}
+  .dot.offline{background:var(--down);box-shadow:0 0 10px rgba(255,77,109,.8)}
 
   /* ---------------- Main ---------------- */
   #main{flex:1;display:flex;flex-direction:column;min-width:0;height:100%}
   #topbar{
-    display:flex;align-items:center;gap:10px;padding:10px 16px;
+    display:flex;align-items:center;gap:12px;padding:12px 20px;
     border-bottom:1px solid var(--border);background:var(--sidebar);flex-wrap:wrap;
     backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    z-index: 5;
   }
   #menu-btn{display:none;background:transparent;border:1px solid var(--border);border-radius:8px;
-    color:var(--text);font-size:15px;padding:6px 10px;cursor:pointer}
-  #market-bar{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;flex:1;min-width:0}
-  .tick{display:flex;align-items:baseline;gap:5px;color:var(--muted);white-space:nowrap}
-  .tick b{color:var(--text);font-weight:700;font-size:12.5px}
-  .tick .chg{font-size:11px;font-weight:600}
+    color:var(--text);font-size:15px;padding:6px 10px;cursor:pointer;
+    transition:border-color .18s,box-shadow .18s}
+  #menu-btn:hover{border-color:var(--border-hi);box-shadow:var(--glow-cyan)}
+  #market-bar{
+    display:flex;gap:20px;flex-wrap:wrap;font-size:13px;flex:1;min-width:0;
+    padding: 5px 0;
+  }
+  .tick{
+    display:flex;align-items:center;gap:8px;color:var(--muted);white-space:nowrap;
+    background: rgba(255,255,255,0.03);
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .tick b{color:#fff;font-weight:800;font-size:14px;font-family:"Orbitron", sans-serif}
+  .tick .chg{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,0.2)}
   .up{color:var(--up)} .down{color:var(--down)}
   .top-btn{
     background:var(--panel-2);border:1px solid var(--border);border-radius:8px;color:var(--text);
-    font-size:13px;padding:6px 10px;cursor:pointer;transition:border-color .15s,background .15s;
+    font-size:13px;padding:6px 10px;cursor:pointer;
+    transition:border-color .18s,background .18s,box-shadow .18s;
   }
-  .top-btn:hover{border-color:var(--accent)}
-  .top-btn.active{border-color:var(--accent);background:rgba(108,92,231,.18)}
+  .top-btn:hover{border-color:var(--border-hi);box-shadow:var(--glow-cyan)}
+  .top-btn.active{border-color:var(--accent-2);background:rgba(0,240,255,.14);box-shadow:var(--glow-cyan)}
   #news-strip{
     padding:7px 16px;border-bottom:1px solid var(--border);background:var(--panel);
     backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
     font-size:11.5px;color:var(--muted);display:flex;gap:18px;overflow-x:auto;white-space:nowrap;
   }
   #news-strip .ev{display:flex;gap:6px;align-items:baseline}
-  #news-strip .ev .t{color:var(--accent-2);font-weight:700}
+  #news-strip .ev .t{color:var(--accent-2);font-weight:700;text-shadow:0 0 10px rgba(0,240,255,.55)}
 
   #chat{flex:1;overflow-y:auto;padding:22px 18px;display:flex;flex-direction:column;gap:14px}
   .row{display:flex;width:100%}
@@ -145,22 +182,27 @@
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   .row.user .msg{
     background:var(--user);color:#fff;border-bottom-right-radius:4px;
-    box-shadow:0 8px 24px rgba(108,92,231,.35);
+    border:1px solid rgba(0,240,255,.3);
+    box-shadow: 0 10px 30px rgba(99,102,241,.3), 0 0 20px rgba(0,240,255,.15);
+    border-radius: 16px;
+    font-weight: 500;
   }
   .row.bot .msg{
     background:var(--bot);border:1px solid var(--border);border-bottom-left-radius:4px;
-    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    box-shadow: var(--shadow), 0 0 20px rgba(99,102,241,0.05);
+    border-radius: 16px;
   }
-  .msg code{background:rgba(255,255,255,.09);padding:1px 5px;border-radius:5px;font-size:12.5px}
-  .msg pre{background:rgba(8,9,15,.72);border:1px solid var(--border);border-radius:9px;padding:10px 12px;
-    margin:8px 0;overflow-x:auto;font-size:12.5px}
+  .msg code{background:rgba(0,240,255,.12);color:#bff7ff;padding:1px 5px;border-radius:5px;font-size:12.5px}
+  .msg pre{background:rgba(4,8,18,.8);border:1px solid var(--border);border-radius:9px;padding:10px 12px;
+    margin:8px 0;overflow-x:auto;font-size:12.5px;box-shadow:inset 0 0 24px rgba(0,240,255,.05)}
   .msg ul{margin:6px 0 6px 18px}
   .msg li{margin:3px 0}
   .msg .meta{font-size:10px;color:var(--muted);margin-top:7px}
-  .row.user .msg .meta{text-align:right}
+  .row.user .msg .meta{text-align:right;color:rgba(255,255,255,.75);text-shadow:none}
   .typing span{
     display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;
-    background:var(--muted);animation:bounce 1.2s infinite;
+    background:var(--accent-2);box-shadow:0 0 8px rgba(0,240,255,.6);animation:bounce 1.2s infinite;
   }
   .typing span:nth-child(2){animation-delay:.15s}
   .typing span:nth-child(3){animation-delay:.3s}
@@ -172,37 +214,40 @@
     backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
   }
   #composer-inner{
-    display:flex;align-items:flex-end;gap:8px;max-width:900px;margin:0 auto;
-    background:var(--panel-2);border:1px solid var(--border);border-radius:14px;padding:8px;
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    transition:border-color .15s,box-shadow .15s;
+    display:flex;align-items:flex-end;gap:12px;max-width:900px;margin:0 auto;
+    background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:18px;padding:12px;
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    transition: all 0.3s ease;
+    box-shadow: inset 0 0 20px rgba(255,255,255,0.01);
   }
   #composer-inner:focus-within{
-    border-color:var(--accent);
-    box-shadow:0 0 0 3px rgba(108,92,231,.20),0 10px 30px rgba(0,0,0,.35);
+    border-color:var(--border-hi);
+    box-shadow: 0 0 30px rgba(0,240,255,0.15), inset 0 0 15px rgba(0,240,255,0.05);
   }
   #message-input{
     flex:1;background:transparent;border:none;outline:none;color:var(--text);
     font-size:14px;line-height:1.5;resize:none;max-height:150px;padding:8px 6px;
   }
+  #message-input::placeholder{color:rgba(142,160,192,.7)}
   .circle-btn{
     flex:0 0 auto;width:38px;height:38px;border-radius:10px;border:1px solid var(--border);
     background:transparent;color:var(--text);font-size:15px;cursor:pointer;
-    display:flex;align-items:center;justify-content:center;transition:all .15s;
+    display:flex;align-items:center;justify-content:center;transition:all .18s;
   }
-  .circle-btn:hover{border-color:var(--accent)}
+  .circle-btn:hover{border-color:var(--border-hi);box-shadow:var(--glow-cyan);color:#fff}
   #mic-btn.listening{
-    border-color:var(--danger);background:rgba(226,79,96,.2);animation:pulse 1.2s ease-in-out infinite;
+    border-color:var(--danger);background:rgba(255,77,109,.2);animation:pulse 1.2s ease-in-out infinite;
   }
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(226,79,96,.45)}50%{box-shadow:0 0 0 7px rgba(226,79,96,0)}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,109,.45)}50%{box-shadow:0 0 0 7px rgba(255,77,109,0)}}
   #send-btn{
     flex:0 0 auto;width:38px;height:38px;border-radius:10px;border:none;
     background:linear-gradient(135deg,var(--accent),var(--accent-2));
-    color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;
-    transition:filter .15s,box-shadow .15s;
+    color:var(--ink);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 16px rgba(0,240,255,.35),0 6px 18px rgba(99,102,241,.4);
+    transition:filter .18s,box-shadow .18s,transform .18s;
   }
-  #send-btn:hover{filter:brightness(1.08);box-shadow:0 8px 22px rgba(108,92,231,.5)}
-  #send-btn:disabled{background:var(--border);box-shadow:none;cursor:not-allowed;filter:none}
+  #send-btn:hover{filter:brightness(1.1);box-shadow:0 0 26px rgba(0,240,255,.55),0 8px 24px rgba(99,102,241,.5);transform:translateY(-1px)}
+  #send-btn:disabled{background:var(--border);box-shadow:none;cursor:not-allowed;filter:none;transform:none}
   #hint{max-width:900px;margin:8px auto 0;font-size:11px;color:var(--muted);text-align:center;min-height:14px}
 
   /* ---------------- Scrollbars ---------------- */
@@ -220,7 +265,126 @@
     #sidebar{position:fixed;left:0;top:0;z-index:20;transform:translateX(-100%);transition:transform .22s ease}
     #sidebar.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
     #menu-btn{display:block}
+    /* Dark clickable backdrop: tapping anywhere on the chat screen closes the
+       drawer, and the hamburger/backdrop toggle it shut again. */
+    body.sidebar-open #sidebar-backdrop{opacity:1;visibility:visible}
   }
+
+  /* ---------------- Mobile sidebar backdrop ---------------- */
+  #sidebar-backdrop{
+    position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.55);
+    opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease;
+  }
+
+  /* ---------------- Settings modal ---------------- */
+  #settings-overlay{
+    position:fixed;inset:0;z-index:40;background:rgba(4,5,10,.62);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+    opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;
+  }
+  #settings-overlay.open{opacity:1;visibility:visible}
+  #settings-modal{
+    width:min(560px,100%);max-height:min(88vh,720px);overflow:hidden;
+    background:linear-gradient(180deg,rgba(26,27,42,.97),rgba(15,16,25,.97));
+    border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;
+    box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04) inset;
+    transform:translateY(8px);transition:transform .2s ease;
+  }
+  #settings-overlay.open #settings-modal{transform:none}
+  #settings-modal header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 18px;border-bottom:1px solid var(--border);
+  }
+  #settings-modal header h2{font-size:15px;font-weight:700;letter-spacing:.3px}
+  #settings-close{
+    background:transparent;border:none;color:var(--muted);font-size:16px;cursor:pointer;
+    padding:4px 8px;border-radius:8px;transition:color .15s,background .15s;
+  }
+  #settings-close:hover{color:var(--text);background:var(--panel-2)}
+  .settings-tabs{display:flex;gap:4px;padding:10px 14px 0;border-bottom:1px solid var(--border)}
+  .settings-tab{
+    background:transparent;border:none;border-bottom:2px solid transparent;color:var(--muted);
+    font-size:12.5px;font-weight:600;padding:8px 10px 10px;cursor:pointer;
+    transition:color .15s,border-color .15s;
+  }
+  .settings-tab:hover{color:var(--text)}
+  .settings-tab.active{color:var(--text);border-bottom-color:var(--accent)}
+  .settings-body{padding:16px 18px;overflow-y:auto}
+  .settings-panel{display:none}
+  .settings-panel.active{display:block;animation:fadeIn .18s ease}
+  .set-row{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:11px 0;border-bottom:1px solid var(--border);
+  }
+  .set-row:last-child{border-bottom:none}
+  .set-row .label{font-size:13px;font-weight:600}
+  .set-row .desc{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .set-section-title{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
+  .set-section-title:first-child{margin-top:0}
+  .switch{
+    position:relative;flex:0 0 auto;width:44px;height:25px;border-radius:14px;
+    border:1px solid var(--border);background:var(--panel-2);cursor:pointer;
+    transition:background .18s,border-color .18s;padding:0;
+  }
+  .switch::after{
+    content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;
+    background:#c9cbdd;transition:transform .18s,background .18s;
+  }
+  .switch.on{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
+  .switch.on::after{transform:translateX(19px);background:#fff}
+  .voice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .voice-card{
+    border:1px solid var(--border);border-radius:11px;padding:12px 8px;text-align:center;cursor:pointer;
+    background:var(--panel);transition:border-color .15s,background .15s,box-shadow .15s;
+  }
+  .voice-card:hover{border-color:var(--accent)}
+  .voice-card.active{border-color:var(--accent);background:rgba(108,92,231,.16);box-shadow:0 0 0 1px rgba(108,92,231,.4) inset}
+  .voice-card .av{font-size:20px}
+  .voice-card .vn{font-size:12px;font-weight:600;margin-top:5px}
+  .voice-card .vd{font-size:10px;color:var(--muted);margin-top:2px}
+  .integration{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--border)}
+  .integration:last-child{border-bottom:none}
+  .integration .ii{
+    width:30px;height:30px;border-radius:9px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;
+    background:var(--panel-2);border:1px solid var(--border);font-size:15px;
+  }
+  .integration .iname{font-size:12.5px;font-weight:600}
+  .integration .idetail{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .pill{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap}
+  .pill.good{background:rgba(34,197,94,.16);color:var(--up)}
+  .pill.warn{background:rgba(246,196,69,.16);color:#f6c445}
+  .pill.muted{background:var(--panel-2);color:var(--muted)}
+  .field{width:100%;margin-bottom:9px}
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .field input{
+    width:100%;background:var(--panel-2);border:1px solid var(--border);border-radius:9px;
+    color:var(--text);font-size:13px;padding:9px 11px;outline:none;transition:border-color .15s;
+  }
+  .field input:focus{border-color:var(--accent)}
+  .btn-primary{
+    width:100%;padding:11px;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:700;
+    cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent-2));transition:filter .15s;
+  }
+  .btn-primary:hover{filter:brightness(1.08)}
+  .btn-primary:disabled{opacity:.6;cursor:not-allowed}
+  .link-btn{background:none;border:none;color:var(--accent-2);font-size:12px;cursor:pointer;padding:0}
+  .auth-msg{font-size:11.5px;margin-top:9px;min-height:15px}
+  .auth-msg.err{color:var(--danger)}
+  .auth-msg.ok{color:var(--up)}
+  .account-badge{
+    display:flex;align-items:center;gap:11px;padding:12px;border:1px solid var(--border);
+    border-radius:11px;background:var(--panel);
+  }
+  .account-badge .av{
+    width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;
+  }
+  .btn-ghost{
+    background:var(--panel-2);border:1px solid var(--border);border-radius:9px;color:var(--text);
+    font-size:12px;padding:8px 12px;cursor:pointer;transition:border-color .15s,color .15s;
+  }
+  .btn-ghost:hover{border-color:var(--danger);color:var(--danger)}
 </style>
 </head>
 <body>
@@ -246,6 +410,9 @@
   </div>
 </aside>
 
+<!-- Dark overlay shown only on mobile while the drawer is open -->
+<div id="sidebar-backdrop" aria-hidden="true"></div>
+
 <!-- ============================= MAIN ============================== -->
 <main id="main">
   <div id="topbar">
@@ -253,6 +420,7 @@
     <div id="market-bar"></div>
     <button id="install-btn" class="top-btn" type="button" title="Install JARVIS app" hidden>⤓</button>
     <button id="speak-btn" class="top-btn" type="button" title="Toggle voice replies">🔇</button>
+    <button id="settings-btn" class="top-btn" type="button" title="Settings">⚙️</button>
   </div>
 
   <div id="news-strip"><span>Loading economic calendar…</span></div>
@@ -269,6 +437,110 @@
   </div>
 </main>
 
+<!-- ========================== SETTINGS MODAL ========================== -->
+<div id="settings-overlay" role="dialog" aria-modal="true" aria-label="JARVIS settings">
+  <div id="settings-modal">
+    <header>
+      <h2>Settings</h2>
+      <button id="settings-close" type="button" title="Close settings">✕</button>
+    </header>
+
+    <div class="settings-tabs" role="tablist">
+      <button class="settings-tab active" type="button" data-tab="voice">Voice</button>
+      <button class="settings-tab" type="button" data-tab="integrations">Integrations</button>
+      <button class="settings-tab" type="button" data-tab="account">Account</button>
+    </div>
+
+    <div class="settings-body">
+      <!-- -------- Voice -------- -->
+      <section class="settings-panel active" data-panel="voice">
+        <div class="set-section-title">Replies</div>
+        <div class="set-row">
+          <div>
+            <div class="label">Voice replies</div>
+            <div class="desc">Master switch — speak answers out loud, or keep them text-only.</div>
+          </div>
+          <button id="set-speak-toggle" class="switch" type="button" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="set-section-title">Voice profile</div>
+        <div class="voice-grid" id="voice-grid">
+          <button class="voice-card" type="button" data-profile="aria">
+            <div class="av">👩</div><div class="vn">Aria</div><div class="vd">Female</div>
+          </button>
+          <button class="voice-card" type="button" data-profile="atlas">
+            <div class="av">👨</div><div class="vn">Atlas</div><div class="vd">Male</div>
+          </button>
+          <button class="voice-card" type="button" data-profile="onyx">
+            <div class="av">🧑</div><div class="vn">Onyx</div><div class="vd">Male</div>
+          </button>
+        </div>
+        <div class="desc" style="margin-top:9px;font-size:11px;color:var(--muted)">
+          Pick the voice JARVIS speaks with. Try a quick sample below.
+        </div>
+        <button id="voice-test" class="btn-ghost" type="button" style="margin-top:10px">▶ Test voice</button>
+      </section>
+
+      <!-- -------- Integrations -------- -->
+      <section class="settings-panel" data-panel="integrations">
+        <div class="set-section-title">Connections</div>
+        <div id="integrations-list"><div class="desc">Loading connection status…</div></div>
+        <div class="set-row">
+          <div>
+            <div class="label">Wake-Word Engine</div>
+            <div class="desc">Hands-free: say “Hey Jarvis” or “Hey J” to start listening.</div>
+          </div>
+          <button id="set-wake-toggle" class="switch" type="button" role="switch" aria-checked="false"></button>
+        </div>
+      </section>
+
+      <!-- -------- Account -------- -->
+      <section class="settings-panel" data-panel="account">
+        <div id="account-logged-out">
+          <div class="set-section-title" id="auth-title">Sign in</div>
+          <form id="auth-form" autocomplete="on">
+            <div class="field" id="auth-name-field" style="display:none">
+              <label for="auth-name">Name (optional)</label>
+              <input id="auth-name" type="text" autocomplete="name" placeholder="Your name">
+            </div>
+            <div class="field">
+              <label for="auth-email">Email</label>
+              <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+            <div class="field">
+              <label for="auth-password">Password</label>
+              <input id="auth-password" type="password" autocomplete="current-password" placeholder="At least 6 characters" required>
+            </div>
+            <button id="auth-submit" class="btn-primary" type="submit">Sign in</button>
+          </form>
+          <div class="auth-msg" id="auth-msg"></div>
+          <div style="margin-top:10px;font-size:12px;color:var(--muted)">
+            <span id="auth-switch-text">New to JARVIS?</span>
+            <button id="auth-switch" class="link-btn" type="button">Create an account</button>
+          </div>
+          <div class="desc" style="margin-top:12px;font-size:11px;color:var(--muted);line-height:1.6">
+            Signing in keeps your chat history and settings private and synced to your account.
+          </div>
+        </div>
+
+        <div id="account-logged-in" style="display:none">
+          <div class="account-badge">
+            <div class="av" id="account-avatar">J</div>
+            <div style="flex:1;min-width:0">
+              <div class="iname" id="account-name">Signed in</div>
+              <div class="idetail" id="account-email"></div>
+            </div>
+          </div>
+          <div class="desc" style="margin-top:12px;font-size:11px;color:var(--muted)">
+            Your settings sync to this account automatically.
+          </div>
+          <button id="logout-btn" class="btn-ghost" type="button" style="margin-top:12px">Sign out</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   "use strict";
@@ -276,6 +548,9 @@
   var API = "";
   var LS_SESSION = "jarvis_dashboard_session";
   var LS_SPEAK = "jarvis_dashboard_speak";
+  var LS_VOICE = "jarvis_voice_profile";
+  var LS_WAKE = "jarvis_wake_enabled";
+  var LS_AUTH = "jarvis_auth_token";
 
   var chatEl = document.getElementById("chat");
   var inputEl = document.getElementById("message-input");
@@ -289,11 +564,16 @@
   var statusDot = document.getElementById("status-dot");
   var statusText = document.getElementById("status-text");
   var sidebar = document.getElementById("sidebar");
+  var sidebarBackdrop = document.getElementById("sidebar-backdrop");
 
   var currentSessionId = localStorage.getItem(LS_SESSION) || null;
   // Auto-speak is ON by default (like a real voice assistant); only an explicit
   // mute is remembered.
   var speakEnabled = localStorage.getItem(LS_SPEAK) !== "0";
+  var currentVoiceProfile = localStorage.getItem(LS_VOICE) || "aria";
+  var wakeEnabled = localStorage.getItem(LS_WAKE) === "1";
+  var authToken = localStorage.getItem(LS_AUTH) || null;
+  var currentUser = null;
   var busy = false;
   var typingRow = null;
 
@@ -392,6 +672,22 @@
     return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   }
 
+  // Mobile drawer open/close. The `sidebar-open` class on <body> drives the
+  // dark backdrop, so the same helper works for the hamburger, the backdrop
+  // and every place that closes the drawer after picking a chat.
+  function setSidebarOpen(open) {
+    sidebar.classList.toggle("open", !!open);
+    document.body.classList.toggle("sidebar-open", !!open);
+  }
+
+  // Every authenticated request carries the bearer token; anonymous requests
+  // simply send no Authorization header (extension-style behaviour).
+  function authHeaders(extra) {
+    var headers = extra || {};
+    if (authToken) headers["Authorization"] = "Bearer " + authToken;
+    return headers;
+  }
+
   /* ------------------------- messages ------------------------- */
   function appendMessage(text, role, time) {
     var row = document.createElement("div");
@@ -423,66 +719,146 @@
     typingRow = null;
   }
 
-  /* ------------------------- TTS ------------------------- */
-  var activeUtterance = null;
+  // Creates an empty bot bubble whose body is filled in as streamed text
+  // arrives, so the answer (and its speech) can start before the reply is done.
+  function beginStreamingBot() {
+    var row = document.createElement("div");
+    row.className = "row bot";
+    var msg = document.createElement("div");
+    msg.className = "msg";
+    var body = document.createElement("div");
+    body.className = "stream-body";
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    msg.appendChild(body);
+    msg.appendChild(meta);
+    row.appendChild(msg);
+    chatEl.appendChild(row);
+    scrollToBottom();
+    return { row: row, body: body };
+  }
+
+  function removeStreamingBot(node) {
+    if (node && node.row && node.row.parentNode) node.row.parentNode.removeChild(node.row);
+  }
+
+  /* ------------------------- TTS (streamed / chunked) ------------------------- */
+  // JARVIS speaks sentence-by-sentence. Each finished sentence is queued to the
+  // speech engine the moment it is known, so audio starts immediately instead
+  // of waiting for the whole reply. The browser plays queued utterances
+  // back-to-back, so streaming and non-streaming replies share one code path.
+  var pendingSpeech = 0;     // utterances queued but not finished yet
+  var speechDoneCb = null;   // fired once the whole queue has drained
 
   function stopSpeaking() {
-    // Dropping the reference first means the cancelled utterance's onend is
-    // ignored, so a cancel never re-arms the microphone by accident.
-    activeUtterance = null;
+    // Resetting the counters first means a cancelled utterance's onend can
+    // never re-arm the microphone by accident.
+    pendingSpeech = 0;
+    speechDoneCb = null;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
-  // A plain en-US voice spells Roman Urdu written in Latin letters ("theek hai
-  // yaar") out one letter at a time. South-Asian phonetic voices read it the
-  // way it actually sounds, so they are tried in this order:
-  //   ur-PK  ->  hi-IN  ->  en-IN / en-PK  ->  Google voices  ->  any English.
-  var VOICE_PREFERENCE = [/^ur[-_]/i, /^hi[-_]/i, /^en[-_](IN|PK)/i, /google/i, /^en[-_]/i];
+  // Voice profiles: one female + two male voices. Each profile is an ordered
+  // list of name/lang hints; the first installed voice that matches wins, with
+  // the phonetic South-Asian fallback below covering devices that only expose
+  // generic English voices.
+  var VOICE_PROFILES = {
+    aria:  { label: "Aria (Female)", hints: [/female/i, /samantha/i, /zira/i, /aria/i, /jenny/i, /susan/i, /victoria/i, /karen/i, /moira/i, /tessa/i, /^en[-_](US|GB|AU)/i] },
+    atlas: { label: "Atlas (Male)",  hints: [/\bmale\b/i, /daniel/i, /david/i, /alex/i, /george/i, /fred/i, /^en[-_]GB/i] },
+    onyx:  { label: "Onyx (Male)",   hints: [/\bmale\b/i, /rishi/i, /ravi/i, /prabhat/i, /^en[-_]IN/i, /^en[-_]PK/i, /google/i] }
+  };
   var cachedVoice = null;
+  var cachedForProfile = null;
 
-  function pickVoice() {
-    if (cachedVoice || !("speechSynthesis" in window)) return cachedVoice;
-    var voices = window.speechSynthesis.getVoices() || [];
-    for (var p = 0; p < VOICE_PREFERENCE.length && !cachedVoice; p++) {
+  // A plain en-US voice spells Roman Urdu written in Latin letters ("theek hai
+  // yaar") one letter at a time. South-Asian phonetic voices read it the way it
+  // actually sounds, so they are the final fallback for every profile.
+  var PHONETIC_FALLBACK = [/^ur[-_]/i, /^hi[-_]/i, /^en[-_](IN|PK)/i, /google/i, /^en[-_]/i];
+
+  function allVoices() {
+    return ("speechSynthesis" in window) ? (window.speechSynthesis.getVoices() || []) : [];
+  }
+
+  function matchHint(voices, regexes) {
+    for (var h = 0; h < regexes.length; h++) {
       for (var i = 0; i < voices.length; i++) {
-        if (VOICE_PREFERENCE[p].test(voices[i].lang) || VOICE_PREFERENCE[p].test(voices[i].name)) {
-          cachedVoice = voices[i];
-          break;
-        }
+        if (regexes[h].test(voices[i].name) || regexes[h].test(voices[i].lang)) return voices[i];
       }
     }
-    if (!cachedVoice) cachedVoice = voices[0] || null;
+    return null;
+  }
+
+  function pickVoice() {
+    if (cachedVoice && cachedForProfile === currentVoiceProfile) return cachedVoice;
+    var voices = allVoices();
+    if (!voices.length) return null;
+    var profile = VOICE_PROFILES[currentVoiceProfile] || VOICE_PROFILES.aria;
+    cachedVoice = matchHint(voices, profile.hints) || matchHint(voices, PHONETIC_FALLBACK) || voices[0] || null;
+    cachedForProfile = currentVoiceProfile;
     return cachedVoice;
   }
 
-  // Speaks a reply and calls onDone() once the voice has finished, which is
-  // what lets the hands-free loop start listening again. If speech is muted or
-  // unavailable, onDone still runs so the loop never stalls.
-  function speak(text, onDone) {
-    if (!("speechSynthesis" in window)) {
-      if (onDone) onDone();
-      return;
+  function invalidateVoice() { cachedVoice = null; cachedForProfile = null; }
+
+  function oneSpeechDone() {
+    pendingSpeech = Math.max(0, pendingSpeech - 1);
+    if (pendingSpeech === 0 && speechDoneCb) {
+      var cb = speechDoneCb;
+      speechDoneCb = null;
+      cb();
     }
+  }
+
+  // Queue a single sentence; never cancels what is already speaking.
+  function enqueueSpeech(text) {
+    if (!("speechSynthesis" in window) || !speakEnabled) return;
     var clean = plainText(text);
-    if (!speakEnabled || !clean) {
-      if (onDone) onDone();
-      return;
-    }
-    stopSpeaking();
+    if (!clean) return;
     var u = new SpeechSynthesisUtterance(clean);
     var voice = pickVoice();
     u.lang = voice ? voice.lang : "en-IN";
     u.rate = 1.02;
     u.pitch = 1.0;
     if (voice) u.voice = voice;
-    activeUtterance = u;
-    u.onend = function () {
-      if (activeUtterance === u) { activeUtterance = null; if (onDone) onDone(); }
-    };
-    u.onerror = function () {
-      if (activeUtterance === u) { activeUtterance = null; if (onDone) onDone(); }
-    };
+    pendingSpeech++;
+    u.onend = oneSpeechDone;
+    u.onerror = oneSpeechDone;
     window.speechSynthesis.speak(u);
+  }
+
+  // Call after the last enqueueSpeech() of a reply; runs cb once playback ends
+  // (or immediately when nothing was queued) so the hands-free loop never stalls.
+  function finishSpeech(cb) {
+    if (pendingSpeech === 0) { if (cb) cb(); return; }
+    speechDoneCb = cb;
+  }
+
+  // Speak a complete reply in one shot (used by the non-streaming fallback).
+  function speak(text, onDone) {
+    stopSpeaking();
+    enqueueSpeech(text);
+    finishSpeech(onDone);
+  }
+
+  /* ------------------- Sentence splitter for streamed TTS ------------------- */
+  // Pulls complete sentences out of an incoming text buffer. Returns the
+  // sentences ready to speak plus whatever partial sentence is left over.
+  function splitSentences(buffer, flush) {
+    var ready = [];
+    var rest = buffer;
+    var match;
+    // A sentence ends at . ! ? (Latin or Urdu) or a blank line, followed by
+    // whitespace. Short fragments stay buffered so "1.08" never becomes a phrase.
+    var boundary = /[.!?؟۔]["')\]]*\s+|\n{2,}/;
+    while ((match = boundary.exec(rest))) {
+      var end = match.index + match[0].length;
+      var chunk = rest.slice(0, end).trim();
+      rest = rest.slice(end);
+      if (chunk.length >= 2) ready.push(chunk);
+    }
+    if (flush && rest.trim()) { ready.push(rest.trim()); rest = ""; }
+    return { ready: ready, rest: rest };
   }
 
   /* ------------------- Mobile notifications -------------------
@@ -514,23 +890,34 @@
     } catch (e) { /* notifications are best-effort */ }
   }
 
-  speakBtn.textContent = speakEnabled ? "🔊" : "🔇";
-  speakBtn.title = speakEnabled ? "Auto-speak ON — click to mute" : "Auto-speak OFF — click to unmute";
-  speakBtn.addEventListener("click", function () {
-    speakEnabled = !speakEnabled;
+  // Single source of truth for the voice-reply master switch: keeps the topbar
+  // button, the settings toggle, localStorage and the account in sync.
+  function setSpeakEnabled(value, opts) {
+    speakEnabled = !!value;
     localStorage.setItem(LS_SPEAK, speakEnabled ? "1" : "0");
     speakBtn.textContent = speakEnabled ? "🔊" : "🔇";
     speakBtn.title = speakEnabled ? "Auto-speak ON — click to mute" : "Auto-speak OFF — click to unmute";
     speakBtn.classList.toggle("active", speakEnabled);
-    setHint(speakEnabled ? "Auto-speak ON — JARVIS bol kar jawab dega" : "Auto-speak OFF — sirf text");
+    var toggle = document.getElementById("set-speak-toggle");
+    if (toggle) {
+      toggle.classList.toggle("on", speakEnabled);
+      toggle.setAttribute("aria-checked", speakEnabled ? "true" : "false");
+    }
     if (!speakEnabled) stopSpeaking();
-    setTimeout(function () { setHint(""); }, 1800);
-  });
-  speakBtn.classList.toggle("active", speakEnabled);
+    if (!opts || !opts.silent) {
+      setHint(speakEnabled ? "Auto-speak ON — JARVIS bol kar jawab dega" : "Auto-speak OFF — sirf text");
+      setTimeout(function () { setHint(""); }, 1800);
+    }
+    syncSettingsToAccount();
+  }
+
+  speakBtn.addEventListener("click", function () { setSpeakEnabled(!speakEnabled); });
+  setSpeakEnabled(speakEnabled, { silent: true });
+  setHint("");
   if ("speechSynthesis" in window) {
     // Voice list loads asynchronously on Chrome; drop the cached pick so the
     // best Urdu / Hindi / Indian English voice is chosen once it is known.
-    window.speechSynthesis.onvoiceschanged = function () { cachedVoice = null; pickVoice(); };
+    window.speechSynthesis.onvoiceschanged = function () { invalidateVoice(); pickVoice(); };
   }
 
   /* ------------------------- STT (continuous) ------------------------- */
@@ -619,6 +1006,7 @@
       setHint("");
       var finalText = (baseText + " " + committedTranscript).replace(/\s+/g, " ").trim();
       if (finalText) sendMessage(finalText, true);
+      else startWake();
     };
   } else {
     micBtn.title = "Voice input not supported in this browser";
@@ -628,6 +1016,7 @@
   function startMic() {
     if (!recognizer) return;
     stopSpeaking();
+    stopWake();
     micActive = true;
     baseText = (inputEl.value || "").trim();
     resetTranscript();
@@ -643,6 +1032,7 @@
     micBtn.classList.remove("listening");
     micBtn.textContent = "🎙️";
     setHint("");
+    startWake();
   }
 
   micBtn.addEventListener("click", function () {
@@ -651,6 +1041,69 @@
     if (micActive) stopMic();
     else startMic();
   });
+
+  /* ------------------- Wake word ("Hey Jarvis" / "Hey J") -------------------
+     A lightweight always-on listener that waits for the wake phrase and then
+     hands control to the normal microphone. It only runs while the dashboard is
+     idle (never while JARVIS is talking or the mic is open), so it can never
+     transcribe its own voice. */
+  var WAKE_PATTERN = /\b(?:hey|hi|hello|ok|okay|yo)\s+(?:jarvis|j)\b/i;
+  var wakeRecognizer = null;
+  var wakeListening = false;
+
+  if (Recognition) {
+    wakeRecognizer = new Recognition();
+    wakeRecognizer.lang = "en-US";
+    wakeRecognizer.continuous = true;
+    wakeRecognizer.interimResults = true;
+
+    wakeRecognizer.onresult = function (event) {
+      var heard = "";
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        heard += event.results[i][0] ? event.results[i][0].transcript : "";
+      }
+      if (WAKE_PATTERN.test(heard)) onWakeDetected();
+    };
+    wakeRecognizer.onerror = function () { wakeListening = false; };
+    wakeRecognizer.onend = function () {
+      wakeListening = false;
+      // Chrome ends the session on silence; keep the ear open while idle.
+      if (wakeEnabled && !micActive && !busy) setTimeout(startWake, 400);
+    };
+  }
+
+  function startWake() {
+    if (!wakeEnabled || !wakeRecognizer || wakeListening || micActive || busy) return;
+    try { wakeRecognizer.start(); wakeListening = true; }
+    catch (e) { wakeListening = false; }
+  }
+
+  function stopWake() {
+    wakeListening = false;
+    if (wakeRecognizer) { try { wakeRecognizer.abort(); } catch (e) { /* not running */ } }
+  }
+
+  function onWakeDetected() {
+    stopWake();
+    setHint('Wake word detected — listening…');
+    setTimeout(function () { if (!micActive && !busy) startMic(); }, 200);
+  }
+
+  function setWakeEnabled(value, opts) {
+    wakeEnabled = !!value;
+    localStorage.setItem(LS_WAKE, wakeEnabled ? "1" : "0");
+    var toggle = document.getElementById("set-wake-toggle");
+    if (toggle) {
+      toggle.classList.toggle("on", wakeEnabled);
+      toggle.setAttribute("aria-checked", wakeEnabled ? "true" : "false");
+    }
+    if (wakeEnabled) startWake(); else stopWake();
+    if (!opts || !opts.silent) {
+      setHint(wakeEnabled ? 'Wake word ON — bolein "Hey Jarvis"' : "Wake word OFF");
+      setTimeout(function () { setHint(""); }, 2200);
+    }
+    syncSettingsToAccount();
+  }
 
   /* ------------------- Hands-free conversation loop -------------------
      Flow: user speaks -> taps ⏹ -> reply is shown and spoken -> as soon as the
@@ -703,6 +1156,7 @@
       micBtn.textContent = "🎙️";
       setHint("");
     }
+    stopWake();
 
     stopSpeaking();
     appendMessage(text, "user");
@@ -713,12 +1167,122 @@
 
     busy = true;
     sendBtn.disabled = true;
-    showTyping();
 
+    try {
+      // Preferred path: stream the answer so speech starts on the first
+      // sentence. If the browser or server cannot stream, fall back to /chat.
+      var handled = await streamReply(text);
+      if (!handled) await fetchReply(text);
+    } finally {
+      busy = false;
+      sendBtn.disabled = false;
+      inputEl.focus();
+      scrollToBottom();
+      if (!pendingVoiceResume) startWake();
+    }
+  }
+
+  // Streams the reply as SSE: renders deltas live and speaks each finished
+  // sentence immediately. Returns false when the caller should use /chat.
+  async function streamReply(text) {
+    if (!window.fetch || !window.TextDecoder || !window.ReadableStream) return false;
+
+    var node = null;
+    var accumulated = "";
+    var ttsBuffer = "";
+    var started = false;
+
+    try {
+      var res = await fetch(API + "/chat/stream", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ message: text, session_id: currentSessionId })
+      });
+      var contentType = res.headers.get("Content-Type") || "";
+      if (!res.ok || !res.body || contentType.indexOf("text/event-stream") === -1) {
+        return false;
+      }
+
+      node = beginStreamingBot();
+      stopSpeaking();
+
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = "";
+      var finalPayload = null;
+
+      while (true) {
+        var chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+
+        var lines = buffer.split("\n");
+        buffer = lines.pop();  // keep the last (possibly partial) line
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (line.indexOf("data:") !== 0) continue;
+          var payload = line.slice(5).trim();
+          if (!payload) continue;
+
+          var evt;
+          try { evt = JSON.parse(payload); } catch (e) { continue; }
+
+          if (evt.type === "delta" && evt.text) {
+            started = true;
+            accumulated += evt.text;
+            node.body.innerHTML = renderMarkdown(accumulated);
+            scrollToBottom();
+            // Speak every complete sentence the moment it is available.
+            ttsBuffer += evt.text;
+            var split = splitSentences(ttsBuffer, false);
+            ttsBuffer = split.rest;
+            for (var s = 0; s < split.ready.length; s++) enqueueSpeech(split.ready[s]);
+          } else if (evt.type === "error") {
+            if (!started) { removeStreamingBot(node); return false; }
+            accumulated += (accumulated ? "\n\n" : "") + "⚠️ " + (evt.detail || "AI error");
+            node.body.innerHTML = renderMarkdown(accumulated);
+            setStatus("AI busy — try again", "offline");
+          } else if (evt.type === "done") {
+            finalPayload = evt;
+          }
+        }
+      }
+
+      // Speak whatever trailing sentence was left without a boundary.
+      var tail = splitSentences(ttsBuffer, true);
+      for (var t = 0; t < tail.ready.length; t++) enqueueSpeech(tail.ready[t]);
+
+      var reply = accumulated.trim();
+      if (!reply) { removeStreamingBot(node); return false; }
+
+      if (finalPayload) {
+        if (finalPayload.session_id) {
+          currentSessionId = finalPayload.session_id;
+          localStorage.setItem(LS_SESSION, currentSessionId);
+        }
+        if (finalPayload.market_context) setMarket(finalPayload.market_context);
+      }
+      finishSpeech(resumeVoiceLoop);
+      notifyReply(reply);
+      setStatus("Connected", "online");
+      loadSessions();
+      return true;
+    } catch (err) {
+      if (!started) { removeStreamingBot(node); return false; }
+      // Part of the answer is already visible — keep it rather than duplicating.
+      finishSpeech(resumeVoiceLoop);
+      return true;
+    }
+  }
+
+  // Classic non-streaming path (also the fallback if streaming is unavailable).
+  async function fetchReply(text) {
+    showTyping();
     try {
       var res = await fetch(API + "/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ message: text, session_id: currentSessionId })
       });
 
@@ -757,13 +1321,8 @@
     } catch (err) {
       // fetch() rejects only when the backend cannot be reached at all.
       hideTyping();
-      appendMessage("⚠️ Connection error — FastAPI server (127.0.0.1:8000) check karein.", "bot");
+      appendMessage("⚠️ Connection error — FastAPI server check karein.", "bot");
       setStatus("Server offline", "offline");
-    } finally {
-      busy = false;
-      sendBtn.disabled = false;
-      inputEl.focus();
-      scrollToBottom();
     }
   }
 
@@ -863,7 +1422,7 @@
 
   async function fetchSessions() {
     try {
-      var res = await fetch(API + "/api/sessions");
+      var res = await fetch(API + "/api/sessions", { headers: authHeaders() });
       if (!res.ok) throw new Error("bad status");
       var data = await res.json();
       return data.sessions || [];
@@ -899,25 +1458,27 @@
     currentSessionId = newId();
     localStorage.setItem(LS_SESSION, currentSessionId);
     chatEl.innerHTML = "";
-    appendMessage("Hi Shees! 👋 I'm JARVIS — your EUR/USD assistant. Ask me about market sentiment, DXY, US10Y, or today's economic events.", "bot");
+    // Neutral greeting: never assume who the visitor is. JARVIS learns a name
+    // only if the user shares it in the conversation.
+    appendMessage("👋 Hello! I'm JARVIS — your EUR/USD market intelligence assistant. Ask me about market sentiment, DXY, US10Y, or today's economic events.", "bot");
     loadSessions();
     inputEl.focus();
-    sidebar.classList.remove("open");
+    setSidebarOpen(false);
   }
 
   async function openSession(sessionId) {
     if (sessionId === currentSessionId && chatEl.children.length) {
-      sidebar.classList.remove("open");
+      setSidebarOpen(false);
       return;
     }
     currentSessionId = sessionId;
     localStorage.setItem(LS_SESSION, sessionId);
-    sidebar.classList.remove("open");
+    setSidebarOpen(false);
 
     chatEl.innerHTML = "";
     showTyping();
     try {
-      var res = await fetch(API + "/api/sessions/" + encodeURIComponent(sessionId) + "/messages");
+      var res = await fetch(API + "/api/sessions/" + encodeURIComponent(sessionId) + "/messages", { headers: authHeaders() });
       hideTyping();
       if (!res.ok) {
         appendMessage("Ye chat load nahi ho saki (empty ya delete ho chuki hai).", "bot");
@@ -938,7 +1499,7 @@
   async function removeSession(sessionId) {
     if (!window.confirm("Ye chat permanently delete karni hai?")) return;
     try {
-      var res = await fetch(API + "/api/sessions/" + encodeURIComponent(sessionId), { method: "DELETE" });
+      var res = await fetch(API + "/api/sessions/" + encodeURIComponent(sessionId), { method: "DELETE", headers: authHeaders() });
       if (!res.ok && res.status !== 404) throw new Error("delete failed");
       if (sessionId === currentSessionId) newChat();
       else loadSessions();
@@ -949,13 +1510,327 @@
   }
 
   document.getElementById("new-chat").addEventListener("click", newChat);
+
+  // Hamburger toggles the drawer; the dark backdrop and the Escape key close it.
+  // Keeping the state in the body class means the button, the backdrop and the
+  // "pick a chat" calls all agree on whether the drawer is open.
   document.getElementById("menu-btn").addEventListener("click", function () {
-    sidebar.classList.toggle("open");
+    setSidebarOpen(!sidebar.classList.contains("open"));
   });
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener("click", function () { setSidebarOpen(false); });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && sidebar.classList.contains("open")) setSidebarOpen(false);
+  });
+
+  /* ------------------------- Settings sync -------------------------
+     Settings live in localStorage for everyone and are mirrored to the
+     signed-in account so they follow the user across devices. */
+  function currentSettings() {
+    return {
+      speakEnabled: !!speakEnabled,
+      voiceProfile: currentVoiceProfile,
+      wakeEnabled: !!wakeEnabled
+    };
+  }
+
+  // Push the current settings to the account (no-op while signed out). Guarded
+  // on currentUser so the boot-time setSpeakEnabled() call cannot overwrite the
+  // account's saved settings before they have been read back.
+  function syncSettingsToAccount() {
+    if (!authToken || !currentUser) return;
+    fetch(API + "/api/auth/settings", {
+      method: "PUT",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ settings: currentSettings() })
+    }).catch(function () { /* offline — localStorage already holds them */ });
+  }
+
+  function markActiveVoice() {
+    var cards = document.querySelectorAll("#voice-grid .voice-card");
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].classList.toggle("active",
+        cards[i].getAttribute("data-profile") === currentVoiceProfile);
+    }
+  }
+
+  function setVoiceProfile(profile) {
+    if (!VOICE_PROFILES[profile]) return;
+    currentVoiceProfile = profile;
+    localStorage.setItem(LS_VOICE, profile);
+    invalidateVoice();
+    markActiveVoice();
+    syncSettingsToAccount();
+  }
+
+  // Pull the account's saved settings once signed in (silent — no toasts).
+  async function loadSettingsFromAccount() {
+    if (!authToken) return;
+    try {
+      var res = await fetch(API + "/api/auth/settings", { headers: authHeaders() });
+      if (!res.ok) return;
+      var data = await res.json();
+      var s = data.settings || {};
+      if (typeof s.speakEnabled === "boolean") setSpeakEnabled(s.speakEnabled, { silent: true });
+      if (s.voiceProfile && VOICE_PROFILES[s.voiceProfile]) {
+        currentVoiceProfile = s.voiceProfile;
+        localStorage.setItem(LS_VOICE, s.voiceProfile);
+        invalidateVoice();
+        markActiveVoice();
+      }
+      if (typeof s.wakeEnabled === "boolean") setWakeEnabled(s.wakeEnabled, { silent: true });
+    } catch (e) { /* keep the local settings if the server cannot be reached */ }
+  }
+
+  /* ------------------------- Integrations tab ------------------------- */
+  var INTEGRATION_ICONS = { telegram: "\u2708\uFE0F", market: "\uD83D\uDCC8", wake: "\uD83C\uDF99\uFE0F" };
+
+  async function fetchIntegrations() {
+    var listEl = document.getElementById("integrations-list");
+    if (!listEl) return;
+    try {
+      var res = await fetch(API + "/api/integrations", { headers: authHeaders() });
+      if (!res.ok) throw new Error("bad status");
+      var data = await res.json();
+      renderIntegrations(data.integrations || []);
+    } catch (e) {
+      listEl.innerHTML = '<div class="desc">Connection status load nahi ho saka.</div>';
+    }
+  }
+
+  function renderIntegrations(items) {
+    var listEl = document.getElementById("integrations-list");
+    if (!listEl) return;
+    if (!items.length) {
+      listEl.innerHTML = '<div class="desc">No integrations configured.</div>';
+      return;
+    }
+    listEl.innerHTML = items.map(function (it) {
+      var pillClass = it.status === "connected" ? "good"
+        : it.status === "client" ? "muted" : "warn";
+      var pillText = it.status === "connected" ? "Connected"
+        : it.status === "client" ? "Client-side" : "Not configured";
+      return '<div class="integration">' +
+        '<div class="ii">' + (INTEGRATION_ICONS[it.id] || "\uD83D\uDD0C") + "</div>" +
+        '<div style="flex:1;min-width:0">' +
+          '<div class="iname">' + escapeHtml(it.name || it.id) + "</div>" +
+          '<div class="idetail">' + escapeHtml(it.detail || "") + "</div>" +
+        "</div>" +
+        '<span class="pill ' + pillClass + '">' + pillText + "</span>" +
+      "</div>";
+    }).join("");
+  }
+
+  /* ------------------------- Settings modal ------------------------- */
+  var settingsOverlay = document.getElementById("settings-overlay");
+
+  function openSettings() {
+    if (!settingsOverlay) return;
+    setSidebarOpen(false);
+    settingsOverlay.classList.add("open");
+    fetchIntegrations();
+  }
+
+  function closeSettings() {
+    if (settingsOverlay) settingsOverlay.classList.remove("open");
+  }
+
+  var settingsBtn = document.getElementById("settings-btn");
+  if (settingsBtn) settingsBtn.addEventListener("click", openSettings);
+  var settingsClose = document.getElementById("settings-close");
+  if (settingsClose) settingsClose.addEventListener("click", closeSettings);
+  if (settingsOverlay) {
+    settingsOverlay.addEventListener("click", function (e) {
+      if (e.target === settingsOverlay) closeSettings();  // tap outside the card
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".settings-tab"), function (tab) {
+    tab.addEventListener("click", function () {
+      var name = tab.getAttribute("data-tab");
+      Array.prototype.forEach.call(document.querySelectorAll(".settings-tab"), function (t) {
+        t.classList.toggle("active", t === tab);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll(".settings-panel"), function (p) {
+        p.classList.toggle("active", p.getAttribute("data-panel") === name);
+      });
+    });
+  });
+
+  var speakToggle = document.getElementById("set-speak-toggle");
+  if (speakToggle) {
+    speakToggle.addEventListener("click", function () { setSpeakEnabled(!speakEnabled); });
+  }
+  var wakeToggle = document.getElementById("set-wake-toggle");
+  if (wakeToggle) {
+    wakeToggle.addEventListener("click", function () { setWakeEnabled(!wakeEnabled); });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("#voice-grid .voice-card"), function (card) {
+    card.addEventListener("click", function () { setVoiceProfile(card.getAttribute("data-profile")); });
+  });
+
+  var voiceTest = document.getElementById("voice-test");
+  if (voiceTest) {
+    voiceTest.addEventListener("click", function () {
+      var wasOn = speakEnabled;
+      if (!wasOn) setSpeakEnabled(true, { silent: true });
+      var label = (VOICE_PROFILES[currentVoiceProfile] || {}).label || "JARVIS";
+      speak("Hello, this is " + label + ". How can I help you today?", function () {
+        if (!wasOn) setSpeakEnabled(false, { silent: true });
+      });
+    });
+  }
+
+  /* ------------------------- Account (sign up / sign in) ------------------------- */
+  var authMode = "login";  // "login" | "signup"
+
+  function setAuthMsg(text, kind) {
+    var el = document.getElementById("auth-msg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "auth-msg" + (kind ? " " + kind : "");
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode === "signup" ? "signup" : "login";
+    var isSignup = authMode === "signup";
+    var title = document.getElementById("auth-title");
+    var submit = document.getElementById("auth-submit");
+    var nameField = document.getElementById("auth-name-field");
+    var switchText = document.getElementById("auth-switch-text");
+    var switchBtn = document.getElementById("auth-switch");
+    var pass = document.getElementById("auth-password");
+    if (title) title.textContent = isSignup ? "Create account" : "Sign in";
+    if (submit) submit.textContent = isSignup ? "Create account" : "Sign in";
+    if (nameField) nameField.style.display = isSignup ? "" : "none";
+    if (switchText) switchText.textContent = isSignup ? "Already have an account?" : "New to JARVIS?";
+    if (switchBtn) switchBtn.textContent = isSignup ? "Sign in" : "Create an account";
+    if (pass) pass.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+    setAuthMsg("");
+  }
+
+  var authSwitch = document.getElementById("auth-switch");
+  if (authSwitch) {
+    authSwitch.addEventListener("click", function () {
+      setAuthMode(authMode === "login" ? "signup" : "login");
+    });
+  }
+
+  var authForm = document.getElementById("auth-form");
+  if (authForm) {
+    authForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var emailEl = document.getElementById("auth-email");
+      var passEl = document.getElementById("auth-password");
+      var nameEl = document.getElementById("auth-name");
+      var email = ((emailEl && emailEl.value) || "").trim();
+      var password = (passEl && passEl.value) || "";
+      var name = ((nameEl && nameEl.value) || "").trim();
+      if (!email || !password) {
+        setAuthMsg("Email aur password dono zaroori hain.", "err");
+        return;
+      }
+
+      var submit = document.getElementById("auth-submit");
+      if (submit) submit.disabled = true;
+      setAuthMsg("Please wait…");
+
+      try {
+        var url = authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+        var body = authMode === "signup"
+          ? { email: email, password: password, name: name || null }
+          : { email: email, password: password };
+        var res = await fetch(API + url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        var data = {};
+        try { data = await res.json(); } catch (parseErr) { data = {}; }
+        if (!res.ok) {
+          var detail = data.detail;
+          if (typeof detail !== "string") detail = "Nahi ho saka (HTTP " + res.status + ")";
+          setAuthMsg(detail, "err");
+          return;
+        }
+        authToken = data.token || null;
+        currentUser = data.user || null;
+        if (authToken) localStorage.setItem(LS_AUTH, authToken);
+        if (passEl) passEl.value = "";
+        setAuthMsg(authMode === "signup" ? "Account ban gaya 🎉" : "Signed in ✓", "ok");
+        renderAccount();
+        await loadSettingsFromAccount();
+        await loadSessions();
+        setAuthMode("login");
+      } catch (err) {
+        setAuthMsg("Connection error — server check karein.", "err");
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    });
+  }
+
+  var logoutBtn = document.getElementById("logout-btn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", function () {
+      // Sign out locally: drop the token and fall back to anonymous history.
+      authToken = null;
+      currentUser = null;
+      localStorage.removeItem(LS_AUTH);
+      renderAccount();
+      loadSessions();
+    });
+  }
+
+  function renderAccount() {
+    var loggedOut = document.getElementById("account-logged-out");
+    var loggedIn = document.getElementById("account-logged-in");
+    if (!loggedOut || !loggedIn) return;
+    if (currentUser) {
+      var label = currentUser.name || currentUser.email || "Signed in";
+      var nameEl = document.getElementById("account-name");
+      var emailEl = document.getElementById("account-email");
+      var avatar = document.getElementById("account-avatar");
+      if (nameEl) nameEl.textContent = currentUser.name || "Signed in";
+      if (emailEl) emailEl.textContent = currentUser.email || "";
+      if (avatar) avatar.textContent = (label.charAt(0) || "J").toUpperCase();
+      loggedOut.style.display = "none";
+      loggedIn.style.display = "";
+    } else {
+      loggedOut.style.display = "";
+      loggedIn.style.display = "none";
+      setAuthMode("login");
+    }
+  }
 
   /* ------------------------- Boot ------------------------- */
   (async function init() {
     autoGrow();
+    markActiveVoice();
+    setWakeEnabled(wakeEnabled, { silent: true });
+    renderAccount();
+
+    // Restore the signed-in user (and their settings) from the stored token.
+    if (authToken) {
+      try {
+        var meRes = await fetch(API + "/api/auth/me", { headers: authHeaders() });
+        if (meRes.ok) {
+          var meData = await meRes.json();
+          currentUser = meData.user || null;
+          renderAccount();
+          await loadSettingsFromAccount();
+          markActiveVoice();
+        } else {
+          // Expired / revoked token — drop it and continue anonymously.
+          authToken = null;
+          localStorage.removeItem(LS_AUTH);
+          renderAccount();
+        }
+      } catch (e) { /* server unreachable — stay anonymous */ }
+    }
+
     var list = await loadSessions();
     var storedExists = !!list && !!currentSessionId &&
       list.some(function (s) { return s.session_id === currentSessionId; });
@@ -967,6 +1842,8 @@
     loadNews();
     setInterval(loadMarket, 20000);
     setInterval(loadNews, 300000);
+
+    if (wakeEnabled) startWake();
   })();
 })();
 </script>

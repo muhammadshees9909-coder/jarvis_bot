@@ -16,7 +16,8 @@
     "https://*.ngrok-free.dev/*",
     "https://*.ngrok.app/*",
     "https://*.ngrok.io/*",
-    "https://*.loca.lt/*"
+    "https://*.loca.lt/*",
+    "https://APKI-RAILWAY-URL.up.railway.app/*"
   ],
   "content_scripts": [
     {

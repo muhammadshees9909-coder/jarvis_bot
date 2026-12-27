@@ -14,7 +14,7 @@ set "VBS=%~dp0start_jarvis_bg.vbs"
 set "STARTUP=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
 set "LNK=%STARTUP%\JARVIS.lnk"
 set "VENV_PY=%~dp0venv\Scripts\python.exe"
-set "HEALTH=http://127.0.0.1:8000/health"
+set "HEALTH=https://APKI-RAILWAY-URL.up.railway.app/health"
 
 echo ============================================================
 echo   JARVIS Forexcast Intelligence - silent auto-start setup
@@ -89,7 +89,7 @@ echo.
 echo ============================================================
 echo   HO GAYA - JARVIS ab silent mode me chalta rahega.
 echo.
-echo   Backend   : http://127.0.0.1:8000   ^(200 OK verified^)
+echo   Backend   : https://APKI-RAILWAY-URL.up.railway.app   ^(200 OK verified^)
 echo   Logs      : %~dp0logs\
 echo   Tunnel URL: %~dp0logs\tunnel.log ke andar
 echo               https://....trycloudflare.com

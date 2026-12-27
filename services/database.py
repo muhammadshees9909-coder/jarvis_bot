@@ -28,12 +28,37 @@ class Base(DeclarativeBase):
     """Declarative base for all JARVIS tables."""
 
 
+class User(Base):
+    """A registered JARVIS account.
+
+    Passwords are never stored in plain text: ``password_hash`` holds a bcrypt
+    digest produced by ``services.auth_service``. ``settings_json`` keeps the
+    account-synced dashboard settings (voice profile, wake word, ...) so the
+    user's preferences follow them across devices.
+    """
+
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    settings_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+
+
 class ChatSession(Base):
     """A single conversation thread, keyed by a client-supplied id."""
 
     __tablename__ = "chat_sessions"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # NULL = anonymous (extension widget / logged-out dashboard).
+    user_id: Mapped[Optional[str]] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     title: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)
@@ -94,6 +119,33 @@ def init_db() -> None:
         with engine.begin() as conn:
             conn.exec_driver_sql("PRAGMA journal_mode=WAL")
             conn.exec_driver_sql("PRAGMA synchronous=FULL")
+        _ensure_columns()
+
+
+def _ensure_columns() -> None:
+    """Non-destructive migration for databases created before user accounts.
+
+    ``create_all`` never ALTERs an existing table, so a jarvis.db built by an
+    older JARVIS has no ``chat_sessions.user_id`` column. Adding it here keeps
+    every existing chat/row intact (the column is simply NULL = anonymous).
+    """
+    with engine.begin() as conn:
+        columns = {
+            row[1] for row in conn.exec_driver_sql("PRAGMA table_info(chat_sessions)")
+        }
+        if "user_id" not in columns:
+            conn.exec_driver_sql(
+                "ALTER TABLE chat_sessions ADD COLUMN user_id VARCHAR(32)"
+            )
+            conn.exec_driver_sql(
+                "CREATE INDEX IF NOT EXISTS ix_chat_sessions_user_id "
+                "ON chat_sessions (user_id)"
+            )
+
+
+def _owns(session: ChatSession, user_id: Optional[str]) -> bool:
+    """True when *session* belongs to *user_id* (both NULL means anonymous)."""
+    return session.user_id == user_id
 
 
 # ---------------------------------------------------------------------------
@@ -113,12 +165,32 @@ def get_history(session_id: str, limit: int = 10) -> List[Dict[str, str]]:
     return [{"role": r.role, "content": r.content} for r in rows]
 
 
-def record_turn(session_id: str, user_message: str, assistant_message: str) -> str:
+def session_belongs_to(session_id: str, user_id: Optional[str]) -> bool:
+    """Whether *session_id* exists and is owned by *user_id* (NULL = anonymous)."""
+    with SessionLocal() as db:
+        session = db.get(ChatSession, session_id)
+        return session is not None and _owns(session, user_id)
+
+
+def session_exists(session_id: str) -> bool:
+    """Whether a session row already exists (regardless of owner)."""
+    with SessionLocal() as db:
+        return db.get(ChatSession, session_id) is not None
+
+
+def record_turn(
+    session_id: str,
+    user_message: str,
+    assistant_message: str,
+    user_id: Optional[str] = None,
+) -> str:
     """Persist the session (if new) and both turns of an exchange."""
     with SessionLocal() as db:
         session = db.get(ChatSession, session_id)
         if session is None:
-            session = ChatSession(id=session_id, title=user_message[:80])
+            session = ChatSession(
+                id=session_id, title=user_message[:80], user_id=user_id
+            )
             db.add(session)
         else:
             session.updated_at = datetime.now(timezone.utc)
@@ -134,13 +206,23 @@ def new_session_id() -> str:
     return uuid.uuid4().hex
 
 
-def list_sessions(limit: int = 50) -> List[Dict[str, Any]]:
-    """List recent sessions with a message count, newest first."""
+def list_sessions(limit: int = 50, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """List recent sessions with a message count, newest first.
+
+    Scope is the caller: a logged-in *user_id* sees only their own chats, while
+    an anonymous caller (``user_id=None``) sees only the anonymous ones.
+    """
     with SessionLocal() as db:
+        query = db.query(
+            ChatSession, func.count(ChatMessage.id).label("message_count")
+        ).outerjoin(ChatMessage, ChatMessage.session_id == ChatSession.id)
+        query = (
+            query.filter(ChatSession.user_id.is_(None))
+            if user_id is None
+            else query.filter(ChatSession.user_id == user_id)
+        )
         rows = (
-            db.query(ChatSession, func.count(ChatMessage.id).label("message_count"))
-            .outerjoin(ChatMessage, ChatMessage.session_id == ChatSession.id)
-            .group_by(ChatSession.id)
+            query.group_by(ChatSession.id)
             .order_by(ChatSession.updated_at.desc())
             .limit(limit)
             .all()
@@ -157,9 +239,12 @@ def list_sessions(limit: int = 50) -> List[Dict[str, Any]]:
     ]
 
 
-def get_messages(session_id: str) -> List[Dict[str, Any]]:
-    """Return the full ordered transcript for a session."""
+def get_messages(session_id: str, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Return the full ordered transcript for a session the caller owns."""
     with SessionLocal() as db:
+        session = db.get(ChatSession, session_id)
+        if session is None or not _owns(session, user_id):
+            return []
         rows = (
             db.query(ChatMessage)
             .filter(ChatMessage.session_id == session_id)
@@ -176,12 +261,79 @@ def get_messages(session_id: str) -> List[Dict[str, Any]]:
     ]
 
 
-def delete_session(session_id: str) -> bool:
-    """Delete a session and its messages. Returns True if it existed."""
+def delete_session(session_id: str, user_id: Optional[str] = None) -> bool:
+    """Delete a session and its messages. Returns True if it existed and was owned."""
     with SessionLocal() as db:
         session = db.get(ChatSession, session_id)
-        if session is None:
+        if session is None or not _owns(session, user_id):
             return False
         db.delete(session)
         db.commit()
     return True
+
+
+# ---------------------------------------------------------------------------
+# User-account helpers
+# ---------------------------------------------------------------------------
+def create_user(
+    email: str, password_hash: str, name: Optional[str] = None
+) -> Dict[str, Any]:
+    """Insert a new account. Raises ``ValueError`` if the email already exists."""
+    with SessionLocal() as db:
+        if db.query(User).filter(User.email == email).first() is not None:
+            raise ValueError("An account with this email already exists.")
+        user = User(
+            id=uuid.uuid4().hex[:32],
+            email=email,
+            name=name or None,
+            password_hash=password_hash,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return _user_public(user)
+
+
+def _user_public(user: User) -> Dict[str, Any]:
+    """Serialise a user without the password hash."""
+    return {
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "settings": user.settings_json,
+        "created_at": user.created_at.isoformat() if user.created_at else None,
+    }
+
+
+def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
+    """Return the full user row (including password_hash) for login checks."""
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).first()
+        if user is None:
+            return None
+        return {
+            "id": user.id,
+            "email": user.email,
+            "name": user.name,
+            "password_hash": user.password_hash,
+            "settings": user.settings_json,
+        }
+
+
+def get_user_by_id(user_id: str) -> Optional[Dict[str, Any]]:
+    """Return a public user record by id."""
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        return _user_public(user) if user is not None else None
+
+
+def update_user_settings(user_id: str, settings_json: str) -> Optional[Dict[str, Any]]:
+    """Persist the account-scoped settings blob. Returns the public user."""
+    with SessionLocal() as db:
+        user = db.get(User, user_id)
+        if user is None:
+            return None
+        user.settings_json = settings_json
+        db.commit()
+        db.refresh(user)
+        return _user_public(user)

@@ -5,21 +5,22 @@ Run with:  uvicorn main:app --reload
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from config.settings import APP_TITLE, APP_DESCRIPTION
-from services import ai_service, database, market_data, news_service
+from config.settings import APP_TITLE, APP_DESCRIPTION, TELEGRAM_BOT_TOKEN
+from services import ai_service, auth_service, database, market_data, news_service
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +101,25 @@ class ChatResponse(BaseModel):
     timestamp: str
     error: Optional[str] = None
 
+
+class SignupRequest(BaseModel):
+    """JSON body accepted by /api/auth/signup."""
+    email: str
+    password: str
+    name: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    """JSON body accepted by /api/auth/login."""
+    email: str
+    password: str
+
+
+class SettingsPayload(BaseModel):
+    """Account-synced dashboard settings blob (voice, wake word, ...)."""
+    settings: Dict[str, Any] = {}
+
+
 # ---------------------------------------------------------------------------
 # Market context helpers
 # ---------------------------------------------------------------------------
@@ -138,6 +158,24 @@ def clean_page_context(page_context: Optional[PageContext]) -> Optional[Dict[str
         return None
     return {"url": url, "title": title}
 
+
+def _resolve_session(requested_id: Optional[str], user_id: Optional[str]) -> str:
+    """Pick the session id for this turn, honouring per-user isolation.
+
+    * No id supplied -> a brand new session owned by the caller.
+    * Id supplied but not saved yet -> keep it (the dashboard generates the id
+      for a new chat before the first message).
+    * Id supplied that belongs to somebody else -> start a fresh session so a
+      user can never read or continue another user's conversation.
+    """
+    if not requested_id:
+        return database.new_session_id()
+    if database.session_exists(requested_id) and not database.session_belongs_to(
+        requested_id, user_id
+    ):
+        return database.new_session_id()
+    return requested_id
+
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
@@ -148,14 +186,17 @@ async def index() -> HTMLResponse:
 
 
 @app.post("/chat", response_model=ChatResponse)
-async def chat(req: ChatRequest) -> ChatResponse:
+async def chat(
+    req: ChatRequest,
+    user: Optional[Dict[str, Any]] = Depends(auth_service.current_user_optional),
+) -> ChatResponse:
     """Generate a JARVIS reply using live market context and prior turns."""
     message = (req.message or "").strip()
     if not message:
         raise HTTPException(status_code=400, detail="Message must not be empty.")
 
-    # Reuse the caller's session, or open a new one for this browser widget.
-    session_id = req.session_id or database.new_session_id()
+    user_id = user["id"] if user else None
+    session_id = _resolve_session(req.session_id, user_id)
     history = database.get_history(session_id, limit=10)
 
     prices = market_data.get_market_prices()
@@ -188,7 +229,7 @@ async def chat(req: ChatRequest) -> ChatResponse:
 
     # Persist the exchange so history survives reloads and server restarts.
     try:
-        database.record_turn(session_id, message, reply)
+        database.record_turn(session_id, message, reply, user_id=user_id)
     except Exception as exc:  # noqa: BLE001 - persistence must not break chat
         logger.warning("Failed to persist chat turn: %s", exc)
 
@@ -201,28 +242,214 @@ async def chat(req: ChatRequest) -> ChatResponse:
     )
 
 
+@app.post("/chat/stream")
+async def chat_stream(
+    req: ChatRequest,
+    user: Optional[Dict[str, Any]] = Depends(auth_service.current_user_optional),
+):
+    """Stream a JARVIS reply as Server-Sent Events for fast sentence-by-sentence TTS.
+
+    Emits ``{"type":"delta","text":...}`` as each chunk of the answer arrives,
+    then ``{"type":"done",...}`` with the session id + market snapshot, or
+    ``{"type":"error","detail":...}``. The non-streaming ``/chat`` endpoint is
+    untouched, so the browser extension keeps working exactly as before.
+    """
+    message = (req.message or "").strip()
+    if not message:
+        raise HTTPException(status_code=400, detail="Message must not be empty.")
+
+    user_id = user["id"] if user else None
+    session_id = _resolve_session(req.session_id, user_id)
+    history = database.get_history(session_id, limit=10)
+    context_string = build_market_context_string(market_data.get_market_prices())
+    page_context = clean_page_context(req.page_context)
+
+    def sse(payload: Dict[str, Any]) -> str:
+        return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+    async def event_stream():
+        collected: list = []
+        try:
+            for piece in ai_service.stream_jarvis_response(
+                message,
+                market_context=context_string,
+                history=history,
+                page_context=page_context,
+            ):
+                collected.append(piece)
+                yield sse({"type": "delta", "text": piece})
+        except ai_service.AIUnavailableError as exc:
+            yield sse({"type": "error", "detail": str(exc)})
+            return
+        except Exception as exc:  # noqa: BLE001 - never kill the stream
+            logger.warning("Streaming chat failed: %s", exc)
+            yield sse({"type": "error", "detail": f"AI service error: {exc}"})
+            return
+
+        reply = "".join(collected).strip()
+        if not reply:
+            yield sse({"type": "error", "detail": "JARVIS ne khaali jawab diya — dobara try karein."})
+            return
+
+        try:
+            database.record_turn(session_id, message, reply, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - persistence must not break chat
+            logger.warning("Failed to persist chat turn: %s", exc)
+
+        yield sse(
+            {
+                "type": "done",
+                "session_id": session_id,
+                "market_context": build_market_context(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+
+    headers = {
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",  # stop proxies buffering the stream
+    }
+    return StreamingResponse(event_stream(), media_type="text/event-stream", headers=headers)
+
+
 @app.get("/api/sessions")
-async def sessions() -> Dict[str, Any]:
-    """List stored chat sessions, newest first."""
-    stored = database.list_sessions()
+async def sessions(
+    user: Optional[Dict[str, Any]] = Depends(auth_service.current_user_optional),
+) -> Dict[str, Any]:
+    """List stored chat sessions for the caller, newest first."""
+    stored = database.list_sessions(user_id=user["id"] if user else None)
     return {"sessions": stored, "count": len(stored)}
 
 
 @app.get("/api/sessions/{session_id}/messages")
-async def session_messages(session_id: str) -> Dict[str, Any]:
-    """Return the full transcript for one session."""
-    messages = database.get_messages(session_id)
+async def session_messages(
+    session_id: str,
+    user: Optional[Dict[str, Any]] = Depends(auth_service.current_user_optional),
+) -> Dict[str, Any]:
+    """Return the full transcript for one session the caller owns."""
+    messages = database.get_messages(session_id, user_id=user["id"] if user else None)
     if not messages:
         raise HTTPException(status_code=404, detail="Session not found or empty.")
     return {"session_id": session_id, "messages": messages, "count": len(messages)}
 
 
 @app.delete("/api/sessions/{session_id}")
-async def remove_session(session_id: str) -> Dict[str, Any]:
+async def remove_session(
+    session_id: str,
+    user: Optional[Dict[str, Any]] = Depends(auth_service.current_user_optional),
+) -> Dict[str, Any]:
     """Delete a session and all of its messages."""
-    if not database.delete_session(session_id):
+    if not database.delete_session(session_id, user_id=user["id"] if user else None):
         raise HTTPException(status_code=404, detail="Session not found.")
     return {"deleted": session_id}
+
+
+# ---------------------------------------------------------------------------
+# Authentication
+# ---------------------------------------------------------------------------
+@app.post("/api/auth/signup")
+async def signup(req: SignupRequest) -> Dict[str, Any]:
+    """Register a new account and return a bearer token."""
+    email = auth_service.normalize_email(req.email)
+    problem = auth_service.validate_credentials(email, req.password)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
+
+    name = (req.name or "").strip()[:120] or None
+    try:
+        user = database.create_user(email, auth_service.hash_password(req.password), name)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except Exception as exc:  # noqa: BLE001 - never leak a 500 stack to the UI
+        logger.warning("Signup failed: %s", exc)
+        raise HTTPException(status_code=500, detail="Account create nahi ho saka. Dobara try karein.")
+
+    return {"token": auth_service.create_access_token(user["id"]), "user": user}
+
+
+@app.post("/api/auth/login")
+async def login(req: LoginRequest) -> Dict[str, Any]:
+    """Verify credentials and return a bearer token."""
+    email = auth_service.normalize_email(req.email)
+    record = database.get_user_by_email(email)
+    if record is None or not auth_service.verify_password(req.password, record["password_hash"]):
+        raise HTTPException(status_code=401, detail="Email ya password ghalat hai.")
+
+    user = {"id": record["id"], "email": record["email"], "name": record.get("name")}
+    return {"token": auth_service.create_access_token(user["id"]), "user": user}
+
+
+@app.get("/api/auth/me")
+async def auth_me(user: Dict[str, Any] = Depends(auth_service.current_user)) -> Dict[str, Any]:
+    """Return the currently authenticated account."""
+    return {"user": user}
+
+
+@app.get("/api/auth/settings")
+async def get_account_settings(
+    user: Dict[str, Any] = Depends(auth_service.current_user),
+) -> Dict[str, Any]:
+    """Load the account-synced dashboard settings blob."""
+    record = database.get_user_by_id(user["id"]) or {}
+    raw = record.get("settings")
+    settings: Dict[str, Any] = {}
+    if raw:
+        try:
+            settings = json.loads(raw)
+        except (ValueError, TypeError):
+            settings = {}
+    return {"settings": settings}
+
+
+@app.put("/api/auth/settings")
+async def put_account_settings(
+    payload: SettingsPayload,
+    user: Dict[str, Any] = Depends(auth_service.current_user),
+) -> Dict[str, Any]:
+    """Persist the account-synced dashboard settings blob."""
+    try:
+        raw = json.dumps(payload.settings or {})
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid settings payload.")
+    if len(raw) > 8000:
+        raise HTTPException(status_code=400, detail="Settings payload too large.")
+    if database.update_user_settings(user["id"], raw) is None:
+        raise HTTPException(status_code=404, detail="User not found.")
+    return {"settings": payload.settings}
+
+
+@app.get("/api/integrations")
+async def integrations() -> Dict[str, Any]:
+    """Connection status for the dashboard's Integrations tab."""
+    telegram_ready = bool(TELEGRAM_BOT_TOKEN)
+    return {
+        "integrations": [
+            {
+                "id": "telegram",
+                "name": "Telegram Bot",
+                "status": "connected" if telegram_ready else "not_configured",
+                "detail": (
+                    "Bot token configured"
+                    if telegram_ready
+                    else "Set TELEGRAM_BOT_TOKEN to enable the Telegram bridge"
+                ),
+            },
+            {
+                "id": "market",
+                "name": "Market Data Feed",
+                "status": "connected",
+                "detail": "EUR/USD, DXY and US10Y feed is live",
+            },
+            {
+                "id": "wake",
+                "name": "Wake-Word Engine",
+                "status": "client",
+                "detail": "Runs in your browser (Web Speech API) — toggle it below",
+            },
+        ],
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 @app.get("/api/market")

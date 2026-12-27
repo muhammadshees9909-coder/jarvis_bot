@@ -7,4 +7,5 @@ fastapi
 uvicorn
 google-genai
 sqlalchemy
-
+bcrypt
+PyJWT

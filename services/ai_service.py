@@ -77,7 +77,12 @@ def _classify(exc: Exception) -> str:
 # ---------------------------------------------------------------------------
 # Prepended to every request so Gemini mirrors whatever language the user
 # writes in instead of defaulting to Hindi/Devanagari for Hinglish input.
-SYSTEM_INSTRUCTION = """You are JARVIS, a warm and friendly forex assistant for the EUR/USD market, talking with Shees like a helpful friend who happens to know the markets.
+SYSTEM_INSTRUCTION = """You are JARVIS, a warm, intelligent and helpful AI assistant with deep knowledge of the forex market, especially EUR/USD.
+
+IDENTITY RULES:
+- You do NOT know who you are talking to. Never assume the user's name, gender, location or identity.
+- Address every user neutrally. If (and only if) the user tells you their name during the conversation, you may use that name warmly from then on; otherwise never invent or guess one.
+- Treat every user exactly the same way: a helpful, respectful assistant to whoever is on the other side.
 
 LANGUAGE RULES (highest priority):
 1. Reply in the SAME language and script the user used in their latest message.
@@ -265,6 +270,71 @@ def get_jarvis_response(
                     ) from exc
                 if verdict == "next":
                     break  # model retired / out of quota -> try the next one now
+                if attempt < MAX_ATTEMPTS:
+                    time.sleep(BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
+
+    _report_failure(last_error)
+    raise AIUnavailableError(
+        "JARVIS AI is temporarily unavailable — Gemini is overloaded or unreachable. "
+        "Thodi der baad dobara koshish karein."
+    ) from last_error
+
+
+def stream_jarvis_response(
+    user_prompt: str,
+    market_context: str = "",
+    history: Optional[List[dict]] = None,
+    page_context: Optional[Dict[str, str]] = None,
+):
+    """Yield the reply as incremental text chunks, for live/sentence TTS.
+
+    Same retry + model-fallback strategy as :func:`get_jarvis_response`, tuned
+    for streaming: while the *first* chunk has not arrived nothing has been
+    shown to the user yet, so the model may still be swapped. Once text starts
+    flowing we commit to that model, because streamed tokens cannot be un-sent.
+
+    Raises ``AIUnavailableError`` only when no model produced any text.
+    """
+    full_prompt = _build_prompt(user_prompt, market_context, history, page_context)
+    client = _get_client()
+
+    models = [PRIMARY_MODEL] + [m for m in FALLBACK_MODELS if m != PRIMARY_MODEL]
+    last_error: Optional[Exception] = None
+
+    for model in models:
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            started = False
+            try:
+                stream = client.models.generate_content_stream(
+                    model=model, contents=full_prompt
+                )
+                for chunk in stream:
+                    text = getattr(chunk, "text", None)
+                    if text:
+                        started = True
+                        yield text
+                if started:
+                    return
+                raise RuntimeError("Gemini returned an empty response.")
+            except Exception as exc:  # noqa: BLE001 - decide retry vs give up
+                last_error = exc
+                logger.warning(
+                    "Gemini stream %s attempt %d/%d failed: %s",
+                    model, attempt, MAX_ATTEMPTS, exc,
+                )
+                if started:
+                    # Part of the answer is already on screen - stop instead of
+                    # retrying and duplicating it.
+                    _report_failure(exc)
+                    return
+                verdict = _classify(exc)
+                if verdict == "fatal":
+                    _report_failure(exc)
+                    raise AIUnavailableError(
+                        f"JARVIS AI configuration error: {exc}", status_code=502
+                    ) from exc
+                if verdict == "next":
+                    break
                 if attempt < MAX_ATTEMPTS:
                     time.sleep(BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
 

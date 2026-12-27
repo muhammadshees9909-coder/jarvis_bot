@@ -1,0 +1,9 @@
+{
+  "appId": "com.shees.jarvis",
+  "appName": "Jarvis AI",
+  "webDir": "www",
+  "server": {
+    "url": "https://APKI-RAILWAY-URL.up.railway.app",
+    "cleartext": true
+  }
+}

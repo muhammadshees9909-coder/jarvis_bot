@@ -15,7 +15,7 @@
 ' ===========================================================================
 Option Explicit
 
-Const HEALTH_URL      = "http://127.0.0.1:8000/health"
+Const HEALTH_URL      = "https://APKI-RAILWAY-URL.up.railway.app/health"
 Const BACKEND_PORT    = 8000
 Const TICK_MS         = 15000     ' how often the watchdog checks both services
 Const MIN_RESTART_MS  = 30000     ' never restart the same service faster than this

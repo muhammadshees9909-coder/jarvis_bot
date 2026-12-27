@@ -54,7 +54,7 @@ from typing import List, NamedTuple, Optional
 BASE_DIR = Path(__file__).resolve().parent
 TOOLS_DIR = BASE_DIR / "tools"
 
-LOCAL_URL = os.getenv("JARVIS_LOCAL_URL", "http://127.0.0.1:8000").rstrip("/")
+LOCAL_URL = os.getenv("JARVIS_LOCAL_URL", "https://APKI-RAILWAY-URL.up.railway.app").rstrip("/")
 LOCAL_PORT = int(LOCAL_URL.rsplit(":", 1)[-1])
 
 CLOUDFLARED_DOWNLOAD = (
